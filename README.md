@@ -82,9 +82,11 @@ and the only write goes through the approval gate.
 
 ## Findings
 
-Two OpenMinion bugs are filed upstream as
-[openminion/openminion#1294](https://github.com/openminion/openminion/issues/1294) and
-[openminion/openminion#1295](https://github.com/openminion/openminion/issues/1295).
+Two OpenMinion bugs are filed upstream:
+[openminion/openminion#1294](https://github.com/openminion/openminion/issues/1294) (custom tool named like a
+built-in alias, e.g. `git_log`, is unusable) and
+[openminion/openminion#1295](https://github.com/openminion/openminion/issues/1295) (`task_update` schema says
+`objective` is optional, but `start`/`replace` reject it without one).
 See [FINDINGS.md](FINDINGS.md) for the Building Blocks Tested and What We
 Learned notes. The OpenMinion bug report draft is in
 [docs/ISSUE_tool_alias_collision.md](docs/ISSUE_tool_alias_collision.md) and

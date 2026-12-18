@@ -22,11 +22,10 @@ every request logged) and from live model runs (see "Live run" below).
 
 ## Bugs found (reproducible)
 
-Both bugs below are filed upstream:
-[openminion/openminion#1294](https://github.com/openminion/openminion/issues/1294) and
-[openminion/openminion#1295](https://github.com/openminion/openminion/issues/1295).
 
 ### 1. A custom `@tool` named like a built-in tool alias is unusable
+
+Filed as [openminion/openminion#1294](https://github.com/openminion/openminion/issues/1294).
 
 Defining `@tool def git_log(...)` and running an Agent with it fails before the
 function ever runs:
@@ -44,6 +43,8 @@ Full report with steps, expected/actual, cause and suggested fix:
 Workaround used here: prefix every tool name with `repo_`.
 
 ### 2. The `task_update` schema and validator disagree about `objective`
+
+Filed as [openminion/openminion#1295](https://github.com/openminion/openminion/issues/1295).
 
 OpenMinion adds a hidden `task_update` argument to user tools. Its JSON schema
 marks `objective` optional, but the validator rejects `operation: "start"`
