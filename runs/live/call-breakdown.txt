@@ -1,0 +1,35 @@
+# Model-call breakdowns from tools/llm_relay.py (live2 = first all-steps run, live5 = gemini-3-flash-preview 429, live6 = final flash-lite run)
+== live2
+calls    secs  purpose
+    4    31.7  act:repo_commits+repo_diffstat+repo_read_file+repo_show_commit+repo_tags
+    3    15.4  internal:UserMessageCandidateReport
+    3     2.1  internal:FreshnessContract
+    3     7.5  internal:ClosureJudgment
+    3     9.1  act:read_review_packet
+    3    10.1  act:publish_release_notes
+    1     0.7  act:repo_commits
+    1     9.3  plain
+total calls=21 model_seconds=85.9 tokens={'prompt': 55159, 'completion': 2244} http={200: 21}
+== live5
+calls    secs  purpose
+    3   230.5  internal:UserMessageCandidateReport
+    3    19.5  act:repo_commits+repo_diffstat+repo_read_file+repo_show_commit+repo_tags
+    2    21.5  act:repo_commits
+    2    13.1  internal:FreshnessContract
+    2     6.3  internal:ClosureJudgment
+total calls=12 model_seconds=290.9 tokens={'prompt': 30127, 'completion': 1555} http={200: 11, 429: 1}
+== live6
+calls    secs  purpose
+    7    49.5  internal:UserMessageCandidateReport
+    4    18.5  internal:FreshnessContract
+    4     3.8  act:repo_commits+repo_diffstat+repo_read_file+repo_show_commit+repo_tags
+    3     8.5  act:publish_release_notes
+    2     7.2  internal:ClosureJudgment
+    2     1.5  act:read_review_packet
+    1     0.9  act:repo_commits
+total calls=23 model_seconds=89.7 tokens={'prompt': 43736, 'completion': 2020} http={503: 5, 200: 18}
+== gemma-4-26b-a4b-it
+calls    secs  purpose
+    9     1.2  act:repo_commits
+    2     2.6  internal:UserMessageCandidateReport
+total calls=11 model_seconds=3.8 tokens={'prompt': 2114, 'completion': 97} http={503: 5, 200: 1, 429: 5}

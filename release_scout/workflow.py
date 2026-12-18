@@ -27,7 +27,7 @@ from typing import Any, Callable
 
 from pydantic import BaseModel, Field
 
-from openminion import Agent, subagent
+from openminion import Agent, AgentOutputValidationError, subagent
 
 from . import tools as t
 
@@ -88,6 +88,7 @@ class RunReport:
     steps: list[StepReport] = field(default_factory=list)
     brief: dict[str, Any] | None = None
     review: str = ""
+    review_failed: bool = False
     notes_path: str | None = None
     published: bool = False
 
@@ -96,12 +97,51 @@ class RunReport:
 
 
 _ENVELOPE_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}: ")
+_PROTOCOL_RE = re.compile(
+    r"\[TASK_UPDATE\].*?(\[/TASK_UPDATE\]|$)"
+    r"|<(finalization_status|confident_complete)>.*?(</\1>|$)",
+    re.S,
+)
 
 
 def clean_text(text: str) -> str:
-    """Strip the ``"<agent name>: "`` envelope OpenMinion 0.1 adds to replies."""
+    """Strip the ``"<agent name>: "`` envelope OpenMinion 0.1 adds to replies,
+    and any runtime protocol blocks a model echoed into its answer."""
 
-    return _ENVELOPE_RE.sub("", (text or "").strip(), count=1)
+    text = _ENVELOPE_RE.sub("", (text or "").strip(), count=1)
+    return _PROTOCOL_RE.sub("", text).strip()
+
+
+_TASK_CLARIFY = "could not safely update the task conditions"
+
+
+def run_with_retry(agent: Agent, message: str, *, attempts: int = 2, **kwargs: Any):
+    """Run a turn, retrying on a fresh thread when the turn fails for a
+    model-side protocol reason rather than a real answer.
+
+    Live Gemini flash-lite runs hit two nondeterministic failures: a final
+    answer in markdown instead of the requested JSON
+    (``AgentOutputValidationError``), and an invalid hidden ``task_update``
+    that makes the runtime ask to "restate the current task". Returns
+    ``(result, attempts_used)``.
+    """
+
+    last_exc: Exception | None = None
+    for attempt in range(1, attempts + 1):
+        try:
+            result = agent.run(message, **kwargs)
+        except AgentOutputValidationError as exc:
+            last_exc = exc
+            kwargs.pop("resume", None)
+            continue
+        kind = str(result.metadata.get("respond_kind", ""))
+        if kind == "clarify" or _TASK_CLARIFY in (result.text or ""):
+            kwargs.pop("resume", None)  # a fresh thread in the same session
+            if attempt < attempts:
+                continue
+        return result, attempt
+    assert last_exc is not None
+    raise last_exc
 
 
 def session_id_for(repo: Path) -> str:
@@ -133,7 +173,7 @@ def render_markdown(brief: ReleaseBrief, review: str, since_ref: str, until_ref:
     body += section("Breaking changes", brief.breaking_changes)
     body += section("Docs, CI and internal", brief.docs_and_internal)
     body += section("Check before shipping", brief.risk_notes)
-    if review and review.strip().upper() != "LGTM":
+    if review and review.strip().rstrip(".!").upper() != "LGTM":
         body += "## Reviewer notes\n\n" + review.strip() + "\n"
     return body.rstrip() + "\n"
 
@@ -163,35 +203,49 @@ def run_release_brief(
     ) as scout:
         log(f"[1/3] scout: reading {since_ref}..{until_ref} in {root.name}")
         started = time.perf_counter()
-        result = scout.run(
+        result, tries = run_with_retry(
+            scout,
             f"Prepare a release brief for commits {since_ref}..{until_ref}.",
             timeout_seconds=timeout_seconds,
         )
         brief: ReleaseBrief = result.output
+        # Countable facts come from git, not the model (a live run reported 27
+        # commits for an 18-commit range).
+        actual = t.repo_commits(since_ref, until_ref, max_commits=300)
+        brief.commit_count = len([ln for ln in actual.splitlines() if " | " in ln])
         report.brief = brief.model_dump()
-        report.steps.append(_step("scout", started, result))
+        report.steps.append(_step("scout", started, result, note=f"attempts={tries}"))
         log(f"      -> {brief.version_suggestion}: {brief.headline}")
 
         log("[2/3] review: subagent checks the brief against the commits")
         commits = t.repo_commits(since_ref, until_ref)
+        t.stage(
+            "review_packet",
+            "DRAFT BRIEF:\n" + brief.model_dump_json(indent=2) + "\n\nCOMMITS:\n" + commits,
+        )
         reviewer = subagent(
             scout,
             name="release-reviewer",
             instructions=REVIEW_INSTRUCTIONS,
+            tools=[t.read_review_packet],
             timeout_seconds=int(timeout_seconds),
         )
         started = time.perf_counter()
-        review = reviewer.run(
-            "DRAFT BRIEF:\n"
-            + brief.model_dump_json(indent=2)
-            + "\n\nCOMMITS:\n"
-            + commits
+        review, tries = run_with_retry(
+            reviewer, f"Review the staged draft brief for {since_ref}..{until_ref}."
         )
         report.review = clean_text(review.text)
-        report.steps.append(_step("review", started, review))
-        log("      -> " + report.review.replace("\n", "\n         "))
+        if _TASK_CLARIFY in report.review or "closure judgment unavailable" in report.review:
+            # Never publish a runtime failure message as reviewer notes.
+            report.review_failed = True
+            report.review = ""
+        report.steps.append(_step("review", started, review, note=f"attempts={tries}"))
+        log("      -> " + (report.review.replace("\n", "\n         ") if not report.review_failed else "review unavailable (model protocol failure); notes flagged"))
 
     markdown = render_markdown(brief, report.review, since_ref, until_ref)
+    if report.review_failed:
+        markdown += "\n> Automated review did not complete for this run; review manually.\n"
+    t.stage("notes", markdown)
 
     log("[3/3] publish: write RELEASE_NOTES.md (policy asks for approval)")
     with Agent(
@@ -204,7 +258,7 @@ def run_release_brief(
     ) as publisher:
         started = time.perf_counter()
         published = publisher.run(
-            "Write these release notes:\n\n" + markdown,
+            f"Publish the staged release notes for {brief.version_suggestion}.",
             approval_callback=approval_callback,
             timeout_seconds=timeout_seconds,
         )
@@ -235,6 +289,7 @@ def ask_followup(
         tools=list(t.READ_TOOLS),
         session_id=session_id_for(root),
     ) as scout:
-        return clean_text(
-            scout.run(question, resume=True, timeout_seconds=timeout_seconds).text
+        result, _ = run_with_retry(
+            scout, question, resume=True, timeout_seconds=timeout_seconds
         )
+        return clean_text(result.text)

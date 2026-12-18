@@ -20,6 +20,9 @@ from pathlib import Path
 from openminion import tool
 
 _ROOT: Path | None = None
+# Large inputs are staged by the application and read through tools, so user
+# messages stay short (OpenMinion's task entry must quote them verbatim).
+_STAGED: dict[str, str] = {"review_packet": "", "notes": ""}
 _REF_RE = re.compile(r"^[A-Za-z0-9._/~^@{}-]{1,120}$")
 MAX_OUTPUT_CHARS = 12_000
 NOTES_FILENAME = "RELEASE_NOTES.md"
@@ -124,10 +127,28 @@ def repo_read_file(path: str, max_chars: int = 6000) -> str:
     return target.read_text(encoding="utf-8", errors="replace")[:max_chars]
 
 
-@tool(name="publish_release_notes")
-def publish_release_notes(markdown: str) -> str:
-    """Write the final release notes to RELEASE_NOTES.md at the repository root."""
+def stage(key: str, text: str) -> None:
+    _STAGED[key] = text
 
+
+def staged(key: str) -> str:
+    return _STAGED.get(key, "")
+
+
+@tool(min_scope="READ_ONLY", idempotent=True)
+def read_review_packet() -> str:
+    """Return the draft release brief and the raw commit list to review."""
+
+    return staged("review_packet") or "no review packet staged"
+
+
+@tool(name="publish_release_notes")
+def publish_release_notes() -> str:
+    """Write the staged, operator-reviewed release notes to RELEASE_NOTES.md."""
+
+    markdown = staged("notes")
+    if not markdown.strip():
+        return "nothing staged to publish"
     target = repo_root() / NOTES_FILENAME
     target.write_text(markdown.rstrip() + "\n", encoding="utf-8")
     return f"wrote {len(markdown)} chars to {target.name}"

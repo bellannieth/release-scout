@@ -9,6 +9,7 @@ from typing import Any
 
 from openminion import AgentOutputValidationError, ProviderError, TurnTimeoutError
 
+from .tools import staged
 from .workflow import ask_followup, run_release_brief
 
 
@@ -16,9 +17,9 @@ def make_approval(mode: str):
     """Operator decision for write tools: ask on the terminal, or fixed yes/no."""
 
     def decide(tool_name: str, args: dict[str, Any], approval_id: str) -> bool:
-        preview = str(args.get("markdown", ""))[:600]
+        notes = staged("notes")
         print(f"\n--- approval requested: {tool_name} ({approval_id}) ---")
-        print(preview + ("\n..." if len(str(args.get("markdown", ""))) > 600 else ""))
+        print(notes[:1200] + ("\n..." if len(notes) > 1200 else ""))
         print("---")
         if mode == "yes":
             print("operator: approved (--approve yes)")

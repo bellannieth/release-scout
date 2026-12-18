@@ -1,0 +1,10 @@
+The commit in release `v0.1.27` that most needs a regression test is **`d0036015`** (`fix(brain): carry missing-plan outcomes without prose matching`).
+
+### Why?
+1. **Critical Core Logic Fix:** This commit modifies core adaptive brain execution and loop termination logic (`advance.py`, `context.py`, `seeded.py`, `termination.py`, `command_executor.py`), changing how outcomes are carried without relying on brittle prose matching. Core execution and state-carrying paths are prone to regressions if underlying state assumptions or plan handling shifts.
+2. **Extensive Surface Area & Test Suite Impact:** It touched 13 files with over 500 lines changed, including major updates to adaptive mode tests (`test_act_adaptive.py`) and adaptive characterization tests (`test_adaptive_characterization.py`).
+3. **Risk Profile:** Any failure in carrying missing-plan outcomes directly impacts autonomous agent task progression and failure recovery, making ongoing regression testing essential to ensure stable execution outcomes across revisions.
+
+real	1m9.104s
+user	0m3.844s
+sys	0m0.288s

@@ -25,7 +25,7 @@ pip install -e ".[test]"          # installs openminion>=0.1.27,<0.2
 
 # Configure any OpenMinion provider once. Examples:
 export GEMINI_API_KEY=...         # or OPENAI_API_KEY / ANTHROPIC_API_KEY / CORTENSOR_API_KEY
-openminion setup --provider gemini --model gemini-2.5-flash --no-chat
+openminion setup --provider gemini --model gemini-3.5-flash-lite --no-chat   # tested live
 # Cortensor Portal:
 # openminion setup --provider cortensor-portal --model oss-20b --no-chat
 openminion doctor --check-turn    # one bounded live request
@@ -39,6 +39,11 @@ release-scout ask   /path/to/repo "Which change needs a regression test?"
 `--approve ask|yes|no` controls the operator decision. `--report` writes a
 JSON run report with each step's `run_id`, `session_id`, `run_state`, timing
 and stats.
+
+Tested live on `gemini-3.5-flash-lite` against OpenMinion's own
+`v0.1.26..v0.1.27` release. See [FINDINGS.md](FINDINGS.md#live-run) and
+[`runs/live/`](runs/live/). Free-tier keys hit rate limits quickly, because each
+OpenMinion turn makes about 10 provider calls.
 
 ## Offline tests (no key needed)
 
@@ -67,6 +72,10 @@ test uses its own `OPENMINION_HOME`.
 | Diagnostics | `RunReport` | `run_id`, `run_state`, `stats` captured per step; `openminion doctor --check-turn` |
 | Errors | `cli.py` | `ProviderError`, `TurnTimeoutError`, `AgentOutputValidationError` mapped to exit codes |
 
+Reliability: large inputs (draft brief, notes) are staged by the app and read
+through tools, so prompts stay short. Turns that fail for protocol reasons get
+one retry on a fresh thread, and a failed review is flagged instead of published.
+
 Safety: the repository root is fixed by the application, not the model. Refs
 are validated (no `--option` injection), file reads cannot escape the repo,
 and the only write goes through the approval gate.
@@ -75,7 +84,8 @@ and the only write goes through the approval gate.
 
 See [FINDINGS.md](FINDINGS.md) for the Building Blocks Tested and What We
 Learned notes. The OpenMinion bug report draft is in
-[docs/ISSUE_tool_alias_collision.md](docs/ISSUE_tool_alias_collision.md).
+[docs/ISSUE_tool_alias_collision.md](docs/ISSUE_tool_alias_collision.md) and
+[docs/ISSUE_task_update_objective_schema.md](docs/ISSUE_task_update_objective_schema.md).
 
 ## Layout
 
@@ -85,6 +95,9 @@ release_scout/workflow.py   scout -> review (subagent) -> publish pipeline
 release_scout/cli.py        `release-scout brief|ask`
 tests/mock_llm.py           scripted OpenAI-compatible model server
 tests/repro_tool_alias_collision.py   minimal OpenMinion bug repro
+tools/llm_relay.py          logging relay: what OpenMinion sends to the provider
+tools/summarize_relay.py    calls / seconds / tokens per purpose
+runs/live/                  logs, run report and notes from the live runs
 ```
 
 ## Dependencies

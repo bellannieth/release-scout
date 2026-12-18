@@ -1,0 +1,88 @@
+{
+  "repo": "/tmp/claude-0/s/277828593088/scratchpad/om-copy",
+  "since_ref": "v0.1.26",
+  "until_ref": "v0.1.27",
+  "steps": [
+    {
+      "step": "scout",
+      "seconds": 20.47,
+      "run_id": "5328d222ff23483fa360c192e48d2203",
+      "session_id": "release-scout-om-copy",
+      "run_state": "completed",
+      "stats": {
+        "input_tokens": 19538,
+        "output_tokens": 1036,
+        "cache_read_tokens": 2143,
+        "llm_calls": 6,
+        "tool_calls": 3,
+        "tool_errors": 0,
+        "duration_ms": 19945
+      },
+      "note": "attempts=1"
+    },
+    {
+      "step": "review",
+      "seconds": 57.75,
+      "run_id": "e67c22d7c9194887a334171af187d663",
+      "session_id": "854b5405d44f49069905ca19127a863d",
+      "run_state": "completed",
+      "stats": {
+        "input_tokens": 5293,
+        "output_tokens": 213,
+        "cache_read_tokens": 0,
+        "llm_calls": 3,
+        "tool_calls": 0,
+        "tool_errors": 0,
+        "duration_ms": 11778
+      },
+      "note": "attempts=2"
+    },
+    {
+      "step": "publish",
+      "seconds": 15.17,
+      "run_id": "60f14f62bed0494bbdaa71b83838b837",
+      "session_id": "release-scout-om-copy-publish",
+      "run_state": "completed",
+      "stats": {
+        "input_tokens": 13600,
+        "output_tokens": 564,
+        "cache_read_tokens": 0,
+        "llm_calls": 6,
+        "tool_calls": 1,
+        "tool_errors": 0,
+        "duration_ms": 14975
+      },
+      "note": "assistant"
+    }
+  ],
+  "brief": {
+    "version_suggestion": "v0.1.27",
+    "headline": "OpenMinion v0.1.27 Release Brief",
+    "highlights": [
+      "Accepted project context in live transcript layout (test/focus).",
+      "Carried missing-plan outcomes without prose matching in brain execution (fix/brain)."
+    ],
+    "fixes": [
+      "Fixed missing-plan outcome handling during brain execution steps."
+    ],
+    "breaking_changes": [],
+    "docs_and_internal": [
+      "Documented session ID resolution and doctor check scope (docs/cortensor).",
+      "Named artifactctl as its own command in the reviewer skill example (docs/examples).",
+      "Updated remote command placement after -- in the opsctl command-plan example (docs/ops).",
+      "Showed the required --name option of the debug module (docs/cli).",
+      "Stated the openminion-eval checkout needed for make lint (docs/contributing).",
+      "Documented SDK runtime ownership and CLI daemon lifecycle (docs/api), including daemon stop rules and data root naming.",
+      "Documented mcp_publish tool selection and pinned its contract (docs/mcp).",
+      "Defined review windows for older pull requests (docs/contributing)."
+    ],
+    "risk_notes": [
+      "Double-check execution outcomes for brain planning and transcript layout changes to ensure smooth fallback behavior."
+    ],
+    "commit_count": 18
+  },
+  "review": "",
+  "review_failed": true,
+  "notes_path": "/tmp/claude-0/s/277828593088/scratchpad/om-copy/RELEASE_NOTES.md",
+  "published": true
+}

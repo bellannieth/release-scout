@@ -30,7 +30,7 @@ def test_brief_review_publish_with_approval(om_home, sample_repo):
     assert report.published
     notes = (sample_repo / "RELEASE_NOTES.md").read_text()
     assert "Fix date parsing for ISO weeks" in notes and "openminion:" not in notes
-    assert {"repo_commits", "repo_diffstat", "publish_release_notes"} <= set(_tool_calls())
+    assert {"repo_commits", "repo_diffstat", "read_review_packet", "publish_release_notes"} <= set(_tool_calls())
 
 
 def test_denied_approval_does_not_write(om_home, sample_repo):
@@ -43,3 +43,39 @@ def test_denied_approval_does_not_write(om_home, sample_repo):
 
 def test_clean_text_strips_envelope():
     assert clean_text("openminion: hello: world") == "hello: world"
+    assert clean_text("a: LGTM [TASK_UPDATE]{\"x\":1}[/TASK_UPDATE]") == "LGTM"
+    assert clean_text("done.\n<confident_complete>\nstatus: complete") == "done."
+
+
+class _FlakyAgent:
+    def __init__(self, outcomes):
+        self.outcomes = list(outcomes)
+        self.calls = []
+
+    def run(self, message, **kwargs):
+        self.calls.append(kwargs)
+        out = self.outcomes.pop(0)
+        if isinstance(out, Exception):
+            raise out
+        return out
+
+
+def test_retry_on_invalid_output_and_task_clarify():
+    from types import SimpleNamespace
+
+    from openminion import AgentOutputValidationError
+
+    from release_scout.workflow import run_with_retry
+
+    ok = SimpleNamespace(text="fine", metadata={})
+    bad_json = AgentOutputValidationError("bad", raw_text="# markdown")
+    agent = _FlakyAgent([bad_json, ok])
+    assert run_with_retry(agent, "x") == (ok, 2)
+
+    clarify = SimpleNamespace(
+        text="openminion: I could not safely update the task conditions.", metadata={}
+    )
+    agent = _FlakyAgent([clarify, ok])
+    result, attempts = run_with_retry(agent, "q", resume=True)
+    assert (result, attempts) == (ok, 2)
+    assert agent.calls[0] == {"resume": True} and agent.calls[1] == {}

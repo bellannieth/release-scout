@@ -102,9 +102,7 @@ def decide(body: dict[str, Any]) -> dict[str, Any]:
     )
     if "publish_release_notes" in tools:
         if "publish_release_notes" not in called:
-            md = all_user.split("Write these release notes:", 1)[-1].strip()
-            md = md.split('"objective_kind"')[0].rstrip('", ')
-            return {"tool": ("publish_release_notes", {"markdown": md})}
+            return {"tool": ("publish_release_notes", {})}
         return {"text": "Release notes written to RELEASE_NOTES.md."}
 
     if "repo_commits" in tools:
@@ -118,7 +116,9 @@ def decide(body: dict[str, Any]) -> dict[str, Any]:
             return {"text": json.dumps(BRIEF)}
         return {"text": "Follow-up answer: the date parsing fix is the riskiest change."}
 
-    if "DRAFT BRIEF" in all_user:
+    if "read_review_packet" in tools and "read_review_packet" not in called:
+        return {"tool": ("read_review_packet", {})}
+    if "read_review_packet" in tools:
         return {"text": "- Risk note is reasonable; no unsupported claims found."}
     return {"text": "ok"}
 
