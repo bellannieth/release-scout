@@ -82,6 +82,9 @@ and the only write goes through the approval gate.
 
 ## Findings
 
+Two OpenMinion bugs are filed upstream as
+[openminion/openminion#1294](https://github.com/openminion/openminion/issues/1294) and
+[openminion/openminion#1295](https://github.com/openminion/openminion/issues/1295).
 See [FINDINGS.md](FINDINGS.md) for the Building Blocks Tested and What We
 Learned notes. The OpenMinion bug report draft is in
 [docs/ISSUE_tool_alias_collision.md](docs/ISSUE_tool_alias_collision.md) and

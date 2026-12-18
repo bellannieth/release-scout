@@ -22,6 +22,10 @@ every request logged) and from live model runs (see "Live run" below).
 
 ## Bugs found (reproducible)
 
+Both bugs below are filed upstream:
+[openminion/openminion#1294](https://github.com/openminion/openminion/issues/1294) and
+[openminion/openminion#1295](https://github.com/openminion/openminion/issues/1295).
+
 ### 1. A custom `@tool` named like a built-in tool alias is unusable
 
 Defining `@tool def git_log(...)` and running an Agent with it fails before the
